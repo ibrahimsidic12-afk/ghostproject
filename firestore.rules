@@ -1,0 +1,21 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // BLOCK ALL BY DEFAULT
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Users: only the authenticated user can read/write their own document
+    match /users/{userId} {
+      allow read, write: if request.auth != null && request.auth.uid == userId;
+    }
+
+    // Posts: creation only if authenticated and UID matches provided uid;
+    // updates/deletes only by owner
+    match /posts/{postId} {
+      allow create: if request.auth != null && request.auth.uid == request.resource.data.uid;
+      allow update, delete: if request.auth != null && resource.data.uid == request.auth.uid;
+    }
+  }
+}
